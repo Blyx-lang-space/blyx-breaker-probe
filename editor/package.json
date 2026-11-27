@@ -2,7 +2,7 @@
   "name": "blyx-breaker-probe",
   "displayName": "Breaker Probe for Blyx",
   "publisher": "RahulChaube",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Open a circuit after a configured number of consecutive failures and admit a single recovery probe.",
   "license": "MIT",
   "engines": {

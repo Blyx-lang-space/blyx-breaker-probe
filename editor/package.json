@@ -1,0 +1,28 @@
+{
+  "name": "blyx-breaker-probe",
+  "displayName": "Breaker Probe for Blyx",
+  "publisher": "RahulChaube",
+  "version": "0.1.1",
+  "description": "Open a circuit after a configured number of consecutive failures and admit a single recovery probe.",
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Snippets"
+  ],
+  "icon": "icon.png",
+  "homepage": "https://nest.blyx-lang.space/packages/breaker_probe.html",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Rahulchaube1/blyx-breaker-probe.git"
+  },
+  "contributes": {
+    "snippets": [
+      {
+        "language": "blyx",
+        "path": "./snippets.json"
+      }
+    ]
+  }
+}

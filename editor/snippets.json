@@ -1,0 +1,27 @@
+{
+  "breaker_probe_start": {
+    "prefix": "breaker_probe_start",
+    "body": "breaker_probe_start()",
+    "description": "Breaker Probe \u00b7 Open a circuit after a configured number of consecutive failures and admit a single recovery probe."
+  },
+  "breaker_probe_step": {
+    "prefix": "breaker_probe_step",
+    "body": "breaker_probe_step(${1:snapshot}, ${2:event}, ${3:value})",
+    "description": "Breaker Probe \u00b7 Open a circuit after a configured number of consecutive failures and admit a single recovery probe."
+  },
+  "breaker_probe_command": {
+    "prefix": "breaker_probe_command",
+    "body": "breaker_probe_command(${1:snapshot})",
+    "description": "Breaker Probe \u00b7 Open a circuit after a configured number of consecutive failures and admit a single recovery probe."
+  },
+  "breaker_probe_replay": {
+    "prefix": "breaker_probe_replay",
+    "body": "breaker_probe_replay(${1:events}, ${2:values})",
+    "description": "Breaker Probe \u00b7 Open a circuit after a configured number of consecutive failures and admit a single recovery probe."
+  },
+  "Import breaker_probe": {
+    "prefix": "use_breaker_probe",
+    "body": "use vendor::breaker_probe::breaker_probe;",
+    "description": "Import the installed Breaker Probe module"
+  }
+}

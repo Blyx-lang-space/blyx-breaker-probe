@@ -1,0 +1,41 @@
+use std::cli;
+use std::text;
+use vendor::breaker_probe::breaker_probe;
+
+fn main() {
+    let arguments = cli_args();
+    if args_len(arguments) > 0 {
+        if args_len(arguments) % 2 != 0 {
+            stderr_line("Expected event and value pairs");
+            process_exit(2);
+        }
+        let mut live = breaker_probe_start();
+        let mut i = 0;
+        while i < args_len(arguments) {
+            let input = args_at(arguments, i + 1);
+            if !text_is_number(input) {
+                stderr_line("Expected a whole numeric event value");
+                process_exit(2);
+            }
+            live = breaker_probe_step(live, args_at(arguments, i), text_number(input));
+            let command = breaker_probe_command(live);
+            println!(command);
+            if command == "reject" { process_exit(1); }
+            i += 2;
+        }
+        return;
+    }
+    let mut state = breaker_probe_start();
+    state = breaker_probe_step(state, "arm", 2.0);
+    println!(breaker_probe_command(state));
+    state = breaker_probe_step(state, "failure", 0.0);
+    println!(breaker_probe_command(state));
+    state = breaker_probe_step(state, "failure", 0.0);
+    println!(breaker_probe_command(state));
+    state = breaker_probe_step(state, "probe", 0.0);
+    println!(breaker_probe_command(state));
+    state = breaker_probe_step(state, "probe", 0.0);
+    println!(breaker_probe_command(state));
+    state = breaker_probe_step(state, "success", 2.0);
+    println!(breaker_probe_command(state));
+}

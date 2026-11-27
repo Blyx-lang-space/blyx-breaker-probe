@@ -1,0 +1,6 @@
+record_limit
+consume_attempt
+trip
+admit_one
+reject
+close_breaker

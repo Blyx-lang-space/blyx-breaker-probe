@@ -1,0 +1,42 @@
+use std::cli;
+use vendor::breaker_probe::breaker_probe;
+
+fn main() {
+    let mut state = breaker_probe_start();
+    state = breaker_probe_step(state, "arm", 2.0);
+    println!(breaker_probe_command(state));
+    state = breaker_probe_step(state, "failure", 0.0);
+    println!(breaker_probe_command(state));
+    state = breaker_probe_step(state, "failure", 0.0);
+    println!(breaker_probe_command(state));
+    state = breaker_probe_step(state, "probe", 0.0);
+    println!(breaker_probe_command(state));
+    state = breaker_probe_step(state, "probe", 0.0);
+    println!(breaker_probe_command(state));
+    state = breaker_probe_step(state, "success", 2.0);
+    println!(breaker_probe_command(state));
+    println!(len(breaker_probe_step([], "bad", 0.0)));
+    println!(breaker_probe_command(breaker_probe_step(breaker_probe_start(), "unrecognized", 0.0)));
+    println!(len(breaker_probe_replay(args_new(), [1])));
+    let mut events = args_new();
+    events = args_push(events, "arm");
+    events = args_push(events, "failure");
+    events = args_push(events, "failure");
+    events = args_push(events, "probe");
+    events = args_push(events, "success");
+    println!(breaker_probe_command(breaker_probe_replay(events, [2, 0, 0, 0, 2])));
+    let branch_0 = breaker_probe_step([0, 0, 0], "arm", 1.0);
+    println!(at(branch_0, 0) == 1.0 && at(branch_0, 1) == 1.0 && breaker_probe_command(branch_0) == "record_limit");
+    let branch_1 = breaker_probe_step([1, 2, 0], "failure", 0.0);
+    println!(at(branch_1, 0) == 1.0 && at(branch_1, 1) == 1.0 && breaker_probe_command(branch_1) == "consume_attempt");
+    let branch_2 = breaker_probe_step([1, 1, 0], "failure", 0.0);
+    println!(at(branch_2, 0) == 2.0 && at(branch_2, 1) == 0.0 && breaker_probe_command(branch_2) == "trip");
+    let branch_3 = breaker_probe_step([1, 0, 0], "success", 1.0);
+    println!(at(branch_3, 0) == 1.0 && at(branch_3, 1) == 1.0 && breaker_probe_command(branch_3) == "reset_budget");
+    let branch_4 = breaker_probe_step([2, 0, 0], "probe", 0.0);
+    println!(at(branch_4, 0) == 3.0 && at(branch_4, 1) == 0.0 && breaker_probe_command(branch_4) == "admit_one");
+    let branch_5 = breaker_probe_step([3, 0, 0], "failure", 0.0);
+    println!(at(branch_5, 0) == 2.0 && at(branch_5, 1) == 0.0 && breaker_probe_command(branch_5) == "reopen");
+    let branch_6 = breaker_probe_step([3, 0, 0], "success", 1.0);
+    println!(at(branch_6, 0) == 1.0 && at(branch_6, 1) == 1.0 && breaker_probe_command(branch_6) == "close_breaker");
+}

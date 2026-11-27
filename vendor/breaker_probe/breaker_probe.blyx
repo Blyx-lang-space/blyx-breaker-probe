@@ -1,0 +1,74 @@
+// Open a circuit after a configured number of consecutive failures and admit a single recovery probe.
+use std::cli;
+
+pub fn breaker_probe_start() -> vector { [0, 0, 0] }
+
+pub fn breaker_probe_step(snapshot: vector, event: str, value: f64) -> vector {
+    if len(snapshot) != 3 { return []; }
+    let phase = at(snapshot, 0);
+    let saved = at(snapshot, 1);
+    let previous = at(snapshot, 2);
+    if !(phase >= 0.0 && phase < 4.0 && phase % 1.0 == 0.0 && previous >= 0.0 && previous < 8.0 && previous % 1.0 == 0.0 && saved >= 0.0 && saved <= 9007199254740991.0 && saved % 1.0 == 0.0) { return []; }
+    if !(value >= 0.0 && value <= 1000000000.0 && value % 1.0 == 0.0) { return [phase, saved, 0]; }
+    // idle
+    if phase == 0.0 {
+        if event == "arm" && value>0.0 {
+            return [1, value, 1]; // record_limit
+        }
+    }
+    // armed
+    if phase == 1.0 {
+        if event == "failure" && saved>1.0 {
+            return [1, saved-1.0, 2]; // consume_attempt
+        }
+        if event == "failure" && saved==1.0 {
+            return [2, 0.0, 3]; // trip
+        }
+        if event == "success" && value>0.0 {
+            return [1, value, 4]; // reset_budget
+        }
+    }
+    // open
+    if phase == 2.0 {
+        if event == "probe" {
+            return [3, 0.0, 5]; // admit_one
+        }
+    }
+    // testing
+    if phase == 3.0 {
+        if event == "failure" {
+            return [2, 0.0, 6]; // reopen
+        }
+        if event == "success" && value>0.0 {
+            return [1, value, 7]; // close_breaker
+        }
+    }
+    [phase, saved, 0]
+}
+
+pub fn breaker_probe_command(snapshot: vector) -> str {
+    if len(snapshot) != 3 { return "invalid"; }
+    let action = at(snapshot, 2);
+    if action == 0.0 { return "reject"; }
+    if action == 1.0 { return "record_limit"; }
+    if action == 2.0 { return "consume_attempt"; }
+    if action == 3.0 { return "trip"; }
+    if action == 4.0 { return "reset_budget"; }
+    if action == 5.0 { return "admit_one"; }
+    if action == 6.0 { return "reopen"; }
+    if action == 7.0 { return "close_breaker"; }
+    "invalid"
+}
+
+// Stop at the first rejected event. No host effects run during replay.
+pub fn breaker_probe_replay(events: arglist, values: vector) -> vector {
+    if args_len(events) != len(values) { return []; }
+    let mut state = breaker_probe_start();
+    let mut i = 0;
+    while i < len(values) {
+        state = breaker_probe_step(state, args_at(events, i), at(values, i));
+        if at(state, 2) == 0.0 { return []; }
+        i += 1;
+    }
+    state
+}

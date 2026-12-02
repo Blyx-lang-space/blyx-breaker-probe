@@ -1,0 +1,14 @@
+use std::cli;
+use std::text;
+use verification;
+
+fn main() {
+    let failed = breaker_probe_verify_install();
+    if failed != 0 {
+        stderr_line("breaker_probe: installation check failed");
+        stderr_line(int_text(failed));
+        stderr_line(breaker_probe_check_name(failed));
+        process_exit(1);
+    }
+    println!("breaker_probe: installation checks passed");
+}

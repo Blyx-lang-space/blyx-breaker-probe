@@ -1,0 +1,66 @@
+// Return zero on success or the one-based number of the first failed installation check.
+use std::cli;
+use breaker_probe;
+
+pub fn breaker_probe_verify_install() -> i64 {
+    let mut state = breaker_probe_start();
+    state = breaker_probe_step(state, "arm", 2.0);
+    if (breaker_probe_command(state)) != "record_limit" { return 1; }
+    state = breaker_probe_step(state, "failure", 0.0);
+    if (breaker_probe_command(state)) != "consume_attempt" { return 2; }
+    state = breaker_probe_step(state, "failure", 0.0);
+    if (breaker_probe_command(state)) != "trip" { return 3; }
+    state = breaker_probe_step(state, "probe", 0.0);
+    if (breaker_probe_command(state)) != "admit_one" { return 4; }
+    state = breaker_probe_step(state, "probe", 0.0);
+    if (breaker_probe_command(state)) != "reject" { return 5; }
+    state = breaker_probe_step(state, "success", 2.0);
+    if (breaker_probe_command(state)) != "close_breaker" { return 6; }
+    if (len(breaker_probe_step([], "bad", 0.0))) != 0 { return 7; }
+    if (breaker_probe_command(breaker_probe_step(breaker_probe_start(), "unrecognized", 0.0))) != "reject" { return 8; }
+    if (len(breaker_probe_replay(args_new(), [1]))) != 0 { return 9; }
+    let mut events = args_new();
+    events = args_push(events, "arm");
+    events = args_push(events, "failure");
+    events = args_push(events, "failure");
+    events = args_push(events, "probe");
+    events = args_push(events, "success");
+    if (breaker_probe_command(breaker_probe_replay(events, [2, 0, 0, 0, 2]))) != "close_breaker" { return 10; }
+    let branch_0 = breaker_probe_step([0, 0, 0], "arm", 1.0);
+    if (at(branch_0, 0) == 1.0 && at(branch_0, 1) == 1.0 && breaker_probe_command(branch_0) == "record_limit") != true { return 11; }
+    let branch_1 = breaker_probe_step([1, 2, 0], "failure", 0.0);
+    if (at(branch_1, 0) == 1.0 && at(branch_1, 1) == 1.0 && breaker_probe_command(branch_1) == "consume_attempt") != true { return 12; }
+    let branch_2 = breaker_probe_step([1, 1, 0], "failure", 0.0);
+    if (at(branch_2, 0) == 2.0 && at(branch_2, 1) == 0.0 && breaker_probe_command(branch_2) == "trip") != true { return 13; }
+    let branch_3 = breaker_probe_step([1, 0, 0], "success", 1.0);
+    if (at(branch_3, 0) == 1.0 && at(branch_3, 1) == 1.0 && breaker_probe_command(branch_3) == "reset_budget") != true { return 14; }
+    let branch_4 = breaker_probe_step([2, 0, 0], "probe", 0.0);
+    if (at(branch_4, 0) == 3.0 && at(branch_4, 1) == 0.0 && breaker_probe_command(branch_4) == "admit_one") != true { return 15; }
+    let branch_5 = breaker_probe_step([3, 0, 0], "failure", 0.0);
+    if (at(branch_5, 0) == 2.0 && at(branch_5, 1) == 0.0 && breaker_probe_command(branch_5) == "reopen") != true { return 16; }
+    let branch_6 = breaker_probe_step([3, 0, 0], "success", 1.0);
+    if (at(branch_6, 0) == 1.0 && at(branch_6, 1) == 1.0 && breaker_probe_command(branch_6) == "close_breaker") != true { return 17; }
+    0
+}
+
+// Describe a failing installation check without writing to standard output.
+pub fn breaker_probe_check_name(code: i64) -> str {
+    if code == 1 { return "arm 2.0: record_limit"; }
+    if code == 2 { return "failure 0.0: consume_attempt"; }
+    if code == 3 { return "failure 0.0: trip"; }
+    if code == 4 { return "probe 0.0: admit_one"; }
+    if code == 5 { return "probe 0.0: reject"; }
+    if code == 6 { return "success 2.0: close_breaker"; }
+    if code == 7 { return "len(breaker_probe_step([], \"bad\", 0.0))"; }
+    if code == 8 { return "breaker_probe_command(breaker_probe_step(breaker_probe_start(), \"unrecognized\", 0.0))"; }
+    if code == 9 { return "len(breaker_probe_replay(args_new(), [1]))"; }
+    if code == 10 { return "breaker_probe_command(breaker_probe_replay(events, [2, 0, 0, 0, 2]))"; }
+    if code == 11 { return "at(branch_0, 0) == 1.0 && at(branch_0, 1) == 1.0 && breaker_probe_command(branch_0) == \"record_limit\""; }
+    if code == 12 { return "at(branch_1, 0) == 1.0 && at(branch_1, 1) == 1.0 && breaker_probe_command(branch_1) == \"consume_attempt\""; }
+    if code == 13 { return "at(branch_2, 0) == 2.0 && at(branch_2, 1) == 0.0 && breaker_probe_command(branch_2) == \"trip\""; }
+    if code == 14 { return "at(branch_3, 0) == 1.0 && at(branch_3, 1) == 1.0 && breaker_probe_command(branch_3) == \"reset_budget\""; }
+    if code == 15 { return "at(branch_4, 0) == 3.0 && at(branch_4, 1) == 0.0 && breaker_probe_command(branch_4) == \"admit_one\""; }
+    if code == 16 { return "at(branch_5, 0) == 2.0 && at(branch_5, 1) == 0.0 && breaker_probe_command(branch_5) == \"reopen\""; }
+    if code == 17 { return "at(branch_6, 0) == 1.0 && at(branch_6, 1) == 1.0 && breaker_probe_command(branch_6) == \"close_breaker\""; }
+    ""
+}

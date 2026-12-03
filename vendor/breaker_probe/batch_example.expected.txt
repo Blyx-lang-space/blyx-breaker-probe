@@ -1,0 +1,4 @@
+Accepted events before retry
+1
+record_limit
+close_breaker

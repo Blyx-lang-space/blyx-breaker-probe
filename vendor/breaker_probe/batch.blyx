@@ -1,0 +1,33 @@
+use std::cli;
+use breaker_probe;
+
+// Receipt [status, accepted count, phase, saved value, previous action].
+// A bad event preserves the last accepted state for a corrected retry.
+pub fn breaker_probe_replay_chunk(initial: vector, events: arglist, values: vector) -> vector {
+    if args_len(events) != len(values) { return [2, 0]; }
+    if len(breaker_probe_step(initial, "", 0.0)) != 3 { return [3, 0]; }
+    let mut state = initial;
+    let mut i = 0;
+    while i < len(values) {
+        let next = breaker_probe_step(state, args_at(events, i), at(values, i));
+        if len(next) != 3 || at(next, 2) == 0.0 {
+            return [1, i, at(state, 0), at(state, 1), at(state, 2)];
+        }
+        state = next;
+        i += 1;
+    }
+    [0, i, at(state, 0), at(state, 1), at(state, 2)]
+}
+
+// Extract a validated checkpoint from a completed or rejected chunk.
+pub fn breaker_probe_resume(receipt: vector) -> vector {
+    if len(receipt) != 5 { return []; }
+    let status = at(receipt, 0);
+    let accepted = at(receipt, 1);
+    if !(status == 0.0 || status == 1.0) || !(accepted >= 0.0 && accepted <= 9007199254740991.0 && accepted % 1.0 == 0.0) {
+        return [];
+    }
+    let state = [at(receipt, 2), at(receipt, 3), at(receipt, 4)];
+    if len(breaker_probe_step(state, "", 0.0)) != 3 { return []; }
+    state
+}

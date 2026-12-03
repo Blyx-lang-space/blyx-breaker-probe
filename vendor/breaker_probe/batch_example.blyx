@@ -1,0 +1,13 @@
+use std::cli;
+use breaker_probe;
+use batch;
+
+fn main() {
+    let first = breaker_probe_replay_chunk(breaker_probe_start(), args_push(args_push(args_new(), "arm"), "unrecognized"), [2.0, 0]);
+    let checkpoint = breaker_probe_resume(first);
+    let tail = breaker_probe_replay_chunk(checkpoint, args_push(args_push(args_push(args_push(args_new(), "failure"), "failure"), "probe"), "success"), [0.0, 0.0, 0.0, 2.0]);
+    println!("Accepted events before retry");
+    println!(at(first, 1));
+    println!(breaker_probe_command(checkpoint));
+    println!(breaker_probe_command(breaker_probe_resume(tail)));
+}

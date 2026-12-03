@@ -1,0 +1,23 @@
+use std::cli;
+use breaker_probe;
+use batch;
+
+fn main() {
+    let first = breaker_probe_replay_chunk(breaker_probe_start(), args_push(args_push(args_new(), "arm"), "unrecognized"), [2.0, 0]);
+    let checkpoint = breaker_probe_resume(first);
+    let tail = breaker_probe_replay_chunk(checkpoint, args_push(args_push(args_push(args_push(args_new(), "failure"), "failure"), "probe"), "success"), [0.0, 0.0, 0.0, 2.0]);
+    if at(first, 0) != 1.0 || at(first, 1) != 1.0 || breaker_probe_command(checkpoint) != "record_limit" { process_exit(1); }
+    if at(tail, 0) != 0.0 || at(tail, 1) != 4.0 { process_exit(2); }
+    let expected = breaker_probe_replay(args_push(args_push(args_push(args_push(args_push(args_new(), "arm"), "failure"), "failure"), "probe"), "success"), [2.0, 0.0, 0.0, 0.0, 2.0]);
+    let recovered = breaker_probe_resume(tail);
+    if len(recovered) != 3 || breaker_probe_command(recovered) != "close_breaker" { process_exit(3); }
+    let mut i = 0;
+    while i < 3 { if at(expected, i) != at(recovered, i) { process_exit(4); } i += 1; }
+    let empty = breaker_probe_replay_chunk(checkpoint, args_new(), []);
+    if at(empty, 0) != 0.0 || at(empty, 1) != 0.0 || breaker_probe_command(breaker_probe_resume(empty)) != "record_limit" { process_exit(5); }
+    if at(breaker_probe_replay_chunk(checkpoint, args_new(), [1]), 0) != 2.0 { process_exit(6); }
+    if at(breaker_probe_replay_chunk([], args_new(), []), 0) != 3.0 { process_exit(7); }
+    if len(breaker_probe_resume([0, 0, -1, 0, 0])) != 0 || len(breaker_probe_resume([7, 0, 0, 0, 0])) != 0 { process_exit(8); }
+    let refused = breaker_probe_replay_chunk(breaker_probe_start(), args_push(args_new(), "unrecognized"), [0]);
+    if at(refused, 0) != 1.0 || at(refused, 1) != 0.0 { process_exit(9); }
+}

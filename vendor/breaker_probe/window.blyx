@@ -1,0 +1,44 @@
+use std::cli;
+use breaker_probe;
+
+// A cursor contains status, absolute next offset and the three framework state fields.
+pub fn breaker_probe_cursor() -> vector {
+    let state = breaker_probe_start();
+    [0, 0, at(state, 0), at(state, 1), at(state, 2)]
+}
+
+// Retry an immutable event stream by absolute offset. Skip the committed prefix.
+// Status 1 preserves the accepted prefix. A gap (2) or bad input (3) preserves the cursor.
+pub fn breaker_probe_replay_window(cursor: vector, first: i64, events: arglist, values: vector) -> vector {
+    if len(cursor) != 5 { return []; }
+    let status = at(cursor, 0);
+    if !(status >= 0.0 && status <= 3.0 && status % 1.0 == 0.0) { return []; }
+    let offset = at(cursor, 1);
+    let mut state = [at(cursor, 2), at(cursor, 3), at(cursor, 4)];
+    if !(offset >= 0.0 && offset <= 9007199254740991.0 && offset % 1.0 == 0.0) { return []; }
+    if len(breaker_probe_step(state, "", 0.0)) != 3 { return []; }
+    let count = args_len(events);
+    if first < 0 || first > 9007199254740991 || count > 9007199254740991 - first || count != len(values) {
+        return [3, offset, at(state, 0), at(state, 1), at(state, 2)];
+    }
+    let start = at([first], 0);
+    if start > offset { return [2, offset, at(state, 0), at(state, 1), at(state, 2)]; }
+    if at([first + count], 0) <= offset { return [0, offset, at(state, 0), at(state, 1), at(state, 2)]; }
+    let mut i = 0;
+    if start < offset {
+        let mut upper = count;
+        while i < upper {
+            let middle = i + (upper - i) / 2;
+            if at([first + middle], 0) < offset { i = middle + 1; } else { upper = middle; }
+        }
+    }
+    while i < count {
+        let next = breaker_probe_step(state, args_at(events, i), at(values, i));
+        if len(next) != 3 || at(next, 2) == 0.0 {
+            return [1, first + i, at(state, 0), at(state, 1), at(state, 2)];
+        }
+        state = next;
+        i += 1;
+    }
+    [0, first + count, at(state, 0), at(state, 1), at(state, 2)]
+}

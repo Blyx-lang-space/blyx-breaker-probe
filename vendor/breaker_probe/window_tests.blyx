@@ -1,0 +1,36 @@
+use std::cli;
+use window;
+use breaker_probe;
+
+fn main() {
+    let initial = breaker_probe_cursor();
+    let first = breaker_probe_replay_window(initial, 0, args_push(args_new(), "arm"), [2.0]);
+    let remaining = args_push(args_push(args_push(args_push(args_push(args_new(), "arm"), "failure"), "failure"), "probe"), "success");
+    let values = [2.0, 0.0, 0.0, 0.0, 2.0];
+    let finished = breaker_probe_replay_window(first, 0, remaining, values);
+    let repeated = breaker_probe_replay_window(finished, 0, remaining, values);
+    let full = breaker_probe_replay_window(initial, 0, remaining, values);
+    let oracle = breaker_probe_replay(remaining, values);
+    if at(first, 0) != 0.0 || at(first, 1) != 1.0 || at(repeated, 1) != 5.0 { process_exit(1); }
+    let mut i = 0;
+    while i < 5 {
+        if at(repeated, i) != at(full, i) || at(finished, i) != at(full, i) { process_exit(2); }
+        if i >= 2 && at(full, i) != at(oracle, i - 2) { process_exit(3); }
+        i += 1;
+    }
+    let rejected = breaker_probe_replay_window(initial, 0, args_push(args_push(args_new(), "arm"), "unrecognized"), [2.0, 0]);
+    if at(rejected, 0) != 1.0 || at(rejected, 1) != 1.0 { process_exit(4); }
+    let retry = breaker_probe_replay_window(rejected, 0, remaining, values);
+    let gap = breaker_probe_replay_window(first, 2, remaining, values);
+    let bad = breaker_probe_replay_window(first, -1, remaining, values);
+    if at(gap, 0) != 2.0 || at(bad, 0) != 3.0 || at(retry, 0) != 0.0 { process_exit(5); }
+    i = 1;
+    while i < 5 {
+        if at(gap, i) != at(first, i) || at(bad, i) != at(first, i) || at(retry, i) != at(full, i) { process_exit(6); }
+        i += 1;
+    }
+    if len(breaker_probe_replay_window([], 0, remaining, values)) != 0 { process_exit(7); }
+    if at(breaker_probe_replay_window(initial, 9007199254740991, remaining, values), 0) != 3.0 { process_exit(8); }
+    if at(breaker_probe_replay_window(first, 0, args_new(), [0]), 0) != 3.0 { process_exit(9); }
+    if len(breaker_probe_replay_window([4, 0, 0, 0, 0], 0, remaining, values)) != 0 { process_exit(10); }
+}

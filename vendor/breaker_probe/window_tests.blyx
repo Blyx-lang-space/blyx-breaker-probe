@@ -33,4 +33,11 @@ fn main() {
     if at(breaker_probe_replay_window(initial, 9007199254740991, remaining, values), 0) != 3.0 { process_exit(8); }
     if at(breaker_probe_replay_window(first, 0, args_new(), [0]), 0) != 3.0 { process_exit(9); }
     if len(breaker_probe_replay_window([4, 0, 0, 0, 0], 0, remaining, values)) != 0 { process_exit(10); }
+
+    // A recognized command number alone cannot validate a restored state.
+    if breaker_probe_command([-1, 0, 1]) != "invalid" { process_exit(41); }
+    if breaker_probe_command([0, -1, 1]) != "invalid" { process_exit(42); }
+    if breaker_probe_command([0, 0.5, 1]) != "invalid" { process_exit(43); }
+    if breaker_probe_command([0, 0, 0.5]) != "invalid" { process_exit(44); }
+    if breaker_probe_command(breaker_probe_start()) != "reject" { process_exit(45); }
 }

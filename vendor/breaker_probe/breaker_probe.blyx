@@ -3,12 +3,18 @@ use std::cli;
 
 pub fn breaker_probe_start() -> vector { [0, 0, 0] }
 
-pub fn breaker_probe_step(snapshot: vector, event: str, value: f64) -> vector {
-    if len(snapshot) != 3 { return []; }
+fn breaker_probe_valid_snapshot(snapshot: vector) -> bool {
+    if len(snapshot) != 3 { return false; }
     let phase = at(snapshot, 0);
     let saved = at(snapshot, 1);
     let previous = at(snapshot, 2);
-    if !(phase >= 0.0 && phase < 4.0 && phase % 1.0 == 0.0 && previous >= 0.0 && previous < 8.0 && previous % 1.0 == 0.0 && saved >= 0.0 && saved <= 9007199254740991.0 && saved % 1.0 == 0.0) { return []; }
+    phase >= 0.0 && phase < 4.0 && phase % 1.0 == 0.0 && previous >= 0.0 && previous < 8.0 && previous % 1.0 == 0.0 && saved >= 0.0 && saved <= 9007199254740991.0 && saved % 1.0 == 0.0
+}
+
+pub fn breaker_probe_step(snapshot: vector, event: str, value: f64) -> vector {
+    if !breaker_probe_valid_snapshot(snapshot) { return []; }
+    let phase = at(snapshot, 0);
+    let saved = at(snapshot, 1);
     if !(value >= 0.0 && value <= 1000000000.0 && value % 1.0 == 0.0) { return [phase, saved, 0]; }
     // idle
     if phase == 0.0 {
@@ -47,7 +53,7 @@ pub fn breaker_probe_step(snapshot: vector, event: str, value: f64) -> vector {
 }
 
 pub fn breaker_probe_command(snapshot: vector) -> str {
-    if len(snapshot) != 3 { return "invalid"; }
+    if !breaker_probe_valid_snapshot(snapshot) { return "invalid"; }
     let action = at(snapshot, 2);
     if action == 0.0 { return "reject"; }
     if action == 1.0 { return "record_limit"; }
